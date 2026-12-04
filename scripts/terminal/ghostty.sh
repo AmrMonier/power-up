@@ -5,7 +5,18 @@
 set -Eeo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-title "Ghostty"
+NAME="Ghostty"
+PKG=ghostty
 
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)"
-ok "Ghostty installed"
+is_installed()    { pkg_installed "$PKG"; }
+current_version() { pkg_version "$PKG"; }
+do_remove()       { apt_remove "$PKG"; }
+
+do_install() {
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)"
+    ok "$NAME $(pkg_version "$PKG") installed"
+}
+# The same installer upgrades an existing install.
+do_update() { do_install; }
+
+run_installer "$@"

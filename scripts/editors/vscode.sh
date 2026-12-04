@@ -4,16 +4,25 @@
 set -Eeo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-title "Visual Studio Code"
+NAME="VS Code"
+PKG=code
 
-# Answer the "add Microsoft repository?" prompt in advance.
-echo "code code/add-microsoft-repo boolean true" | sudo debconf-set-selections
+is_installed()    { pkg_installed "$PKG"; }
+current_version() { pkg_version "$PKG"; }
+do_update()       { apt_upgrade "$PKG" && ok "$NAME is up to date ($(pkg_version "$PKG"))"; }
+do_remove()       { apt_remove "$PKG"; }
 
-case "$(dpkg --print-architecture)" in
-    amd64) os=linux-deb-x64 ;;
-    arm64) os=linux-deb-arm64 ;;
-    *) fail "Unsupported architecture for VS Code" ;;
-esac
+do_install() {
+    # Answer the "add Microsoft repository?" prompt in advance.
+    echo "code code/add-microsoft-repo boolean true" | sudo debconf-set-selections
+    local os
+    case "$(dpkg --print-architecture)" in
+        amd64) os=linux-deb-x64 ;;
+        arm64) os=linux-deb-arm64 ;;
+        *) fail "Unsupported architecture for $NAME" ;;
+    esac
+    install_deb_from_url "https://code.visualstudio.com/sha/download?build=stable&os=$os" vscode
+    ok "$NAME installed"
+}
 
-install_deb_from_url "https://code.visualstudio.com/sha/download?build=stable&os=$os" vscode
-ok "VS Code installed"
+run_installer "$@"

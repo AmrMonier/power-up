@@ -72,3 +72,88 @@ Signed-By: /etc/apt/keyrings/docker.asc
 EOF
     apt_update
 }
+
+# ── Package checks ────────────────────────────────────────────────────────────
+pkg_installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"; }
+pkg_version()   { dpkg-query -W -f='${Version}' "$1" 2>/dev/null; }
+apt_upgrade()   { apt_update; sudo -E apt-get install -y -qq --only-upgrade "$@"; }
+apt_remove()    { sudo -E apt-get remove -y -qq "$@"; }
+
+# version_ge 1.99.0 1.98 → true when $1 >= $2
+version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
+
+has_fn() { declare -F "$1" > /dev/null; }
+
+# ── Installer interface ───────────────────────────────────────────────────────
+# Every installer script sets NAME, defines these functions and ends with
+# `run_installer "$@"`:
+#   do_install       required
+#   is_installed     optional — without it the script always installs
+#   current_version  optional — shown when asking about an existing install
+#   do_update        optional — enables the "update" choice
+#   do_remove        optional — run before reinstalling
+#
+# The first argument picks the action:
+#   (none)/auto  ask what to do if already installed, otherwise install
+#   install | update | reinstall | skip
+#   status       exit 0 if installed      version     print installed version
+#   can-update   exit 0 if update works
+
+# Ask what to do with software that is already installed.
+# Prompts go to stderr; prints update | reinstall | skip on stdout.
+ask_existing_action() {
+    local name=$1 version=$2 can_update=$3 answer
+    echo -e "\n${yellow}${name}${clear} is already installed${version:+ (${version})}." >&2
+    if [ "$can_update" = yes ]; then
+        read -r -p "  [u]pdate, [r]emove & reinstall, or [s]kip? [U/r/s] " answer
+        answer=${answer:-u}
+    else
+        read -r -p "  [r]emove & reinstall, or [s]kip? [r/S] " answer
+        answer=${answer:-s}
+    fi
+    case "$answer" in
+        [Uu]*) if [ "$can_update" = yes ]; then echo update; else echo skip; fi ;;
+        [Rr]*) echo reinstall ;;
+        *)     echo skip ;;
+    esac
+}
+
+run_installer() {
+    local action=${1:-auto}
+    case "$action" in
+        status)     has_fn is_installed && is_installed ;;
+        version)    has_fn current_version && current_version ;;
+        can-update) has_fn do_update ;;
+        install)    title "$NAME"; do_install ;;
+        update)     title "Updating $NAME"; do_update ;;
+        reinstall)
+            title "Reinstalling $NAME"
+            if has_fn do_remove; then info "Removing $NAME"; do_remove; fi
+            do_install
+            ;;
+        skip)       ok "Skipping $NAME" ;;
+        auto)
+            if has_fn is_installed && is_installed; then
+                local can_update=""
+                has_fn do_update && can_update=yes
+                run_installer "$(ask_existing_action "$NAME" "$(current_version 2>/dev/null || true)" "$can_update")"
+            else
+                run_installer install
+            fi
+            ;;
+        *) fail "Unknown action: $action" ;;
+    esac
+}
+
+# Path of another installer script, for dependencies (e.g. Laravel → Rust).
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Make sure a dependency is installed: install it if missing, otherwise leave it.
+ensure_installed() {
+    local script="$SCRIPTS_DIR/$1"
+    if bash "$script" status; then
+        ok "$(basename "$1" .sh) already installed"
+    else
+        bash "$script" install
+    fi
+}

@@ -11,7 +11,8 @@ source "$ROOT_DIR/scripts/lib/common.sh"
 
 # ── Software registry ─────────────────────────────────────────────────────────
 # "Category|Name|Script|Description" — items install in this order, so keep
-# Zsh before anything that writes to ~/.zshrc, and Aliases last.
+# Zsh before anything that writes to ~/.zshrc, Rust/Go before Laravel, and
+# Aliases last.
 SOFTWARE=(
     "Browsers|Google Chrome|browsers/google-chrome.sh|Official .deb, updates via Google's apt repo"
     "Browsers|Brave|browsers/brave.sh|Official Brave apt repo"
@@ -20,9 +21,10 @@ SOFTWARE=(
     "Development|Node.js (NVM)|dev/nodejs.sh|Latest NVM; choose LTS/Current and Yarn/pnpm/Bun"
     "Development|Claude Code|dev/claude-code.sh|Anthropic's official native installer"
     "Development|Rust|dev/rust.sh|Latest stable toolchain via rustup"
-    "Development|Laravel|dev/laravel.sh|Latest PHP + Composer + Laravel installer (php.new)"
-    "Development|Docker Engine|dev/docker-engine.sh|Engine, Buildx and Compose from Docker's apt repo"
-    "Development|Docker Desktop|dev/docker-desktop.sh|Latest release from docker.com"
+    "Development|Go|dev/go.sh|Latest release from go.dev"
+    "Development|Laravel|dev/laravel.sh|Choose PHP, Rust and/or Go — each with only its dependencies"
+    "Development|Docker Engine|dev/docker-engine.sh|Native engine, Buildx and Compose from Docker's apt repo"
+    "Development|Docker Desktop|dev/docker-desktop.sh|Latest GUI app from docker.com (runs its own engine in a VM)"
     "Development|Postman|dev/postman.sh|Latest release, installed to /opt/Postman"
     "Database|DBeaver CE|database/dbeaver.sh|Official DBeaver apt repo"
     "Editors|VS Code|editors/vscode.sh|Latest stable .deb, updates via Microsoft's apt repo"
@@ -111,7 +113,68 @@ if [ "$EUID" -eq 0 ]; then
 fi
 command -v apt-get > /dev/null || fail "power-up needs a Debian/Ubuntu based system (apt)."
 
+index_of() {
+    local i
+    for i in "${!SOFTWARE[@]}"; do
+        [ "$(field "${SOFTWARE[$i]}" 1)" = "$1" ] && { echo "$i"; return 0; }
+    done
+    return 1
+}
+
+is_selected() { local i; for i in "${SELECTED[@]}"; do [ "$i" = "$1" ] && return 0; done; return 1; }
+
+drop_selected() {
+    local i kept=()
+    for i in "${SELECTED[@]}"; do [ "$i" = "$1" ] || kept+=("$i"); done
+    SELECTED=("${kept[@]}")
+}
+
+# Docker Engine and Docker Desktop install side by side without package
+# conflicts, but they are two separate daemons with separate images and
+# containers. Ask which one is really wanted.
+resolve_docker_choice() {
+    local engine desktop answer
+    engine=$(index_of "Docker Engine") desktop=$(index_of "Docker Desktop")
+    is_selected "$engine" && is_selected "$desktop" || return 0
+
+    echo -e "\n${yellow}You picked both Docker Engine and Docker Desktop.${clear}"
+    echo "They don't conflict as packages, but they run two separate Docker daemons:"
+    echo "images, containers and volumes are not shared, and the docker command talks"
+    echo "to one at a time (docker context use default | desktop-linux)."
+    echo "  1) Docker Engine only   native and lightweight (recommended for most dev work)"
+    echo "  2) Docker Desktop only  GUI app; its engine runs in a VM"
+    echo "  3) Both"
+    read -r -p "Choose [1]: " answer
+    case "${answer:-1}" in
+        2) drop_selected "$engine" ;;
+        3) ;;
+        *) drop_selected "$desktop" ;;
+    esac
+}
+
+# For each selected item that is already installed, ask what to do with it.
+# Fills ACTIONS[i] with install | update | reinstall | skip.
+check_existing() {
+    local i script name version can_update
+    declare -gA ACTIONS=()
+    info "Checking what is already installed"
+    for i in "${SELECTED[@]}"; do
+        script="$ROOT_DIR/scripts/$(field "${SOFTWARE[$i]}" 2)"
+        name=$(field "${SOFTWARE[$i]}" 1)
+        if bash "$script" status > /dev/null 2>&1; then
+            version=$(bash "$script" version 2>/dev/null || true)
+            can_update=""
+            bash "$script" can-update && can_update=yes
+            ACTIONS[$i]=$(ask_existing_action "$name" "$version" "$can_update")
+        else
+            ACTIONS[$i]=install
+        fi
+    done
+}
+
 [ "${#SELECTED[@]}" -gt 0 ] 2>/dev/null || choose_software
+resolve_docker_choice
+check_existing
 
 info "Some steps need administrator rights"
 sudo -v || fail "sudo is required"
@@ -122,18 +185,24 @@ trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null || true' EXIT
 
 bash "$ROOT_DIR/scripts/core/essential-packages.sh" || fail "Essential packages failed; stopping."
 
-SUCCEEDED=() FAILED=()
+SUCCEEDED=() FAILED=() SKIPPED=()
 for i in "${SELECTED[@]}"; do
     name=$(field "${SOFTWARE[$i]}" 1)
-    if bash "$ROOT_DIR/scripts/$(field "${SOFTWARE[$i]}" 2)"; then
-        SUCCEEDED+=("$name")
+    action=${ACTIONS[$i]}
+    if [ "$action" = skip ]; then
+        SKIPPED+=("$name")
+        continue
+    fi
+    if bash "$ROOT_DIR/scripts/$(field "${SOFTWARE[$i]}" 2)" "$action"; then
+        SUCCEEDED+=("$name ($action)")
     else
-        FAILED+=("$name")
+        FAILED+=("$name ($action)")
     fi
 done
 
 title "Summary"
 for name in "${SUCCEEDED[@]}"; do ok "$name"; done
+for name in "${SKIPPED[@]}"; do echo -e "${blue}–${clear} $name (skipped)"; done
 for name in "${FAILED[@]}"; do echo -e "${red}✘${clear} $name"; done
 echo
 echo "Open a new terminal (or log out and back in) so PATH, shell and group changes take effect."

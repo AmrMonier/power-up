@@ -3,12 +3,21 @@
 set -Eeo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-title "DBeaver CE"
+NAME="DBeaver CE"
+PKG=dbeaver-ce
 
-curl -fsSL https://dbeaver.io/debs/dbeaver.gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/dbeaver.gpg.key
-echo "deb [signed-by=/usr/share/keyrings/dbeaver.gpg.key] https://dbeaver.io/debs/dbeaver-ce /" \
-    | sudo tee /etc/apt/sources.list.d/dbeaver.list > /dev/null
+is_installed()    { pkg_installed "$PKG"; }
+current_version() { pkg_version "$PKG"; }
+do_update()       { apt_upgrade "$PKG" && ok "$NAME is up to date ($(pkg_version "$PKG"))"; }
+do_remove()       { apt_remove "$PKG"; }
 
-apt_update
-apt_install dbeaver-ce
-ok "DBeaver CE installed"
+do_install() {
+    curl -fsSL https://dbeaver.io/debs/dbeaver.gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/dbeaver.gpg.key
+    echo "deb [signed-by=/usr/share/keyrings/dbeaver.gpg.key] https://dbeaver.io/debs/dbeaver-ce /" \
+        | sudo tee /etc/apt/sources.list.d/dbeaver.list > /dev/null
+    apt_update
+    apt_install "$PKG"
+    ok "$NAME installed"
+}
+
+run_installer "$@"

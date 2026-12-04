@@ -3,17 +3,26 @@
 set -Eeo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-title "Rust"
+NAME="Rust"
+RUSTUP="$HOME/.cargo/bin/rustup"
 
-info "Installing build tools (needed to compile and link Rust code)"
-apt_install build-essential pkg-config libssl-dev
+is_installed()    { [ -x "$RUSTUP" ]; }
+current_version() { "$HOME/.cargo/bin/rustc" --version | cut -d' ' -f2; }
 
-if command -v rustup > /dev/null 2>&1 || [ -x "$HOME/.cargo/bin/rustup" ]; then
-    info "rustup already installed, updating to the latest stable toolchain"
-    "$HOME/.cargo/bin/rustup" update stable
-else
+do_install() {
+    info "Installing build tools (needed to compile and link Rust code)"
+    apt_install build-essential pkg-config libssl-dev
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
-fi
+    append_to_rc '[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"'
+    ok "Rust $(current_version) installed"
+}
 
-append_to_rc '. "$HOME/.cargo/env"'
-ok "Rust $("$HOME/.cargo/bin/rustc" --version | cut -d' ' -f2) installed"
+do_update() {
+    "$RUSTUP" self update || true  # not allowed when rustup came from a distro package
+    "$RUSTUP" update stable
+    ok "Rust $(current_version) installed"
+}
+
+do_remove() { "$RUSTUP" self uninstall -y; }
+
+run_installer "$@"

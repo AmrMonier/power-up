@@ -3,7 +3,13 @@
 set -Eeo pipefail
 source "$(dirname "$0")/../lib/common.sh"
 
-title "VLC"
+NAME="VLC"
+PKG=vlc
 
-apt_install vlc
-ok "VLC installed"
+is_installed()    { pkg_installed "$PKG"; }
+current_version() { pkg_version "$PKG"; }
+do_update()       { apt_upgrade "$PKG" && ok "$NAME is up to date ($(pkg_version "$PKG"))"; }
+do_remove()       { apt_remove "$PKG"; }
+do_install()      { apt_install "$PKG" && ok "$NAME installed"; }
+
+run_installer "$@"
