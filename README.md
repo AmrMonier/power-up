@@ -45,15 +45,16 @@ lsb-release, software-properties-common, apt-transport-https, jq and unzip.
 | 12 | Postman | Development | Latest tarball, installed to `/opt/Postman` |
 | 13 | DBeaver CE | Database | DBeaver apt repo |
 | 14 | VS Code | Editors | Latest `.deb` + Microsoft apt repo |
-| 15 | Sublime Text | Editors | Sublime HQ apt repo |
-| 16 | Slack | Communication | Latest `.deb` from Slack |
-| 17 | Discord | Communication | Latest `.deb` from Discord |
-| 18 | Mailspring | Communication | Latest `.deb` from Mailspring |
-| 19 | Steam | Gaming | Valve's official `.deb` + Valve apt repo; enables 32-bit (i386) packages |
-| 20 | VLC | Media | Ubuntu archive |
-| 21 | OpenRGB | RGB Lighting | Latest AppImage from Codeberg, plus udev rules and the `i2c-dev` module |
-| 22 | SignalRGB | RGB Lighting | Linux **beta**; SignalRGB's official installer + apt repo (x86_64 only) |
-| 23 | Shell aliases | Config | `clr` → `clear` |
+| 15 | VSCodium | Editors | Official VSCodium apt repo (open-source VS Code, no Microsoft telemetry) |
+| 16 | Sublime Text | Editors | Sublime HQ apt repo |
+| 17 | Slack | Communication | Latest `.deb` from Slack |
+| 18 | Discord | Communication | Latest `.deb` from Discord |
+| 19 | Mailspring | Communication | Latest `.deb` from Mailspring |
+| 20 | Steam | Gaming | Valve's official `.deb` + Valve apt repo; enables 32-bit (i386) packages |
+| 21 | VLC | Media | Ubuntu archive |
+| 22 | OpenRGB | RGB Lighting | Latest AppImage from Codeberg, plus udev rules and the `i2c-dev` module |
+| 23 | SignalRGB | RGB Lighting | Linux **beta**; SignalRGB's official installer + apt repo (x86_64 only) |
+| 24 | Shell aliases | Config | `clr` → `clear` |
 
 ### Laravel
 
@@ -105,7 +106,7 @@ scripts/browsers/           chrome, brave
 scripts/terminal/           ghostty, zsh
 scripts/dev/                nodejs, claude-code, rust, go, laravel, docker-*, postman
 scripts/database/           dbeaver
-scripts/editors/            vscode, sublime-text
+scripts/editors/            vscode, vscodium, sublime-text
 scripts/communication/      slack, discord, mailspring
 scripts/gaming/             steam
 scripts/media/              vlc

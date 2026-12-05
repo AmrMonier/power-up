@@ -28,6 +28,7 @@ SOFTWARE=(
     "Development|Postman|dev/postman.sh|Latest release, installed to /opt/Postman"
     "Database|DBeaver CE|database/dbeaver.sh|Official DBeaver apt repo"
     "Editors|VS Code|editors/vscode.sh|Latest stable .deb, updates via Microsoft's apt repo"
+    "Editors|VSCodium|editors/vscodium.sh|Open-source VS Code build, official VSCodium apt repo"
     "Editors|Sublime Text|editors/sublime-text.sh|Official Sublime HQ apt repo (stable)"
     "Communication|Slack|communication/slack.sh|Latest .deb from Slack"
     "Communication|Discord|communication/discord.sh|Latest .deb from Discord"
