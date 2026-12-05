@@ -30,8 +30,12 @@ SOFTWARE=(
     "Editors|VS Code|editors/vscode.sh|Latest stable .deb, updates via Microsoft's apt repo"
     "Editors|Sublime Text|editors/sublime-text.sh|Official Sublime HQ apt repo (stable)"
     "Communication|Slack|communication/slack.sh|Latest .deb from Slack"
+    "Communication|Discord|communication/discord.sh|Latest .deb from Discord"
     "Communication|Mailspring|communication/mailspring.sh|Latest .deb from Mailspring"
+    "Gaming|Steam|gaming/steam.sh|Valve's official .deb + 32-bit libraries"
     "Media|VLC|media/vlc.sh|Ubuntu archive"
+    "RGB Lighting|OpenRGB|rgb/openrgb.sh|Open source, most brands; latest AppImage + udev rules"
+    "RGB Lighting|SignalRGB|rgb/signalrgb.sh|Linux beta; official apt repo"
     "Config|Shell aliases|config/aliases.sh|clr → clear"
 )
 
@@ -129,27 +133,45 @@ drop_selected() {
     SELECTED=("${kept[@]}")
 }
 
-# Docker Engine and Docker Desktop install side by side without package
-# conflicts, but they are two separate daemons with separate images and
-# containers. Ask which one is really wanted.
-resolve_docker_choice() {
-    local engine desktop answer
-    engine=$(index_of "Docker Engine") desktop=$(index_of "Docker Desktop")
-    is_selected "$engine" && is_selected "$desktop" || return 0
+# When two alternatives are both selected, explain and ask which to keep.
+# Usage: pick_between "Name A" "Name B" "explanation…" "label A" "label B" "label both"
+pick_between() {
+    local a b answer
+    a=$(index_of "$1") b=$(index_of "$2")
+    is_selected "$a" && is_selected "$b" || return 0
 
-    echo -e "\n${yellow}You picked both Docker Engine and Docker Desktop.${clear}"
-    echo "They don't conflict as packages, but they run two separate Docker daemons:"
-    echo "images, containers and volumes are not shared, and the docker command talks"
-    echo "to one at a time (docker context use default | desktop-linux)."
-    echo "  1) Docker Engine only   native and lightweight (recommended for most dev work)"
-    echo "  2) Docker Desktop only  GUI app; its engine runs in a VM"
-    echo "  3) Both"
+    echo -e "\n${yellow}You picked both $1 and $2.${clear}"
+    echo -e "$3"
+    echo "  1) $4"
+    echo "  2) $5"
+    echo "  3) $6"
     read -r -p "Choose [1]: " answer
     case "${answer:-1}" in
-        2) drop_selected "$engine" ;;
+        2) drop_selected "$a" ;;
         3) ;;
-        *) drop_selected "$desktop" ;;
+        *) drop_selected "$b" ;;
     esac
+}
+
+resolve_alternatives() {
+    # No package conflict, but two separate daemons with separate images and containers.
+    pick_between "Docker Engine" "Docker Desktop" \
+"They don't conflict as packages, but they run two separate Docker daemons:
+images, containers and volumes are not shared, and the docker command talks
+to one at a time (docker context use default | desktop-linux)." \
+        "Docker Engine only   native and lightweight (recommended for most dev work)" \
+        "Docker Desktop only  GUI app; its engine runs in a VM" \
+        "Both"
+
+    # Both talk to the same hardware; running them together makes them fight
+    # over your devices.
+    pick_between "OpenRGB" "SignalRGB" \
+"Both control the same RGB hardware, so only one should run at a time.
+OpenRGB is open source and stable; SignalRGB for Linux is a beta with
+more effects. Check your devices on each one's supported-devices list." \
+        "OpenRGB only    (recommended)" \
+        "SignalRGB only  (beta)" \
+        "Both            (never run them at the same time)"
 }
 
 # For each selected item that is already installed, ask what to do with it.
@@ -173,7 +195,7 @@ check_existing() {
 }
 
 [ "${#SELECTED[@]}" -gt 0 ] 2>/dev/null || choose_software
-resolve_docker_choice
+resolve_alternatives
 check_existing
 
 info "Some steps need administrator rights"

@@ -47,9 +47,13 @@ lsb-release, software-properties-common, apt-transport-https, jq and unzip.
 | 14 | VS Code | Editors | Latest `.deb` + Microsoft apt repo |
 | 15 | Sublime Text | Editors | Sublime HQ apt repo |
 | 16 | Slack | Communication | Latest `.deb` from Slack |
-| 17 | Mailspring | Communication | Latest `.deb` from Mailspring |
-| 18 | VLC | Media | Ubuntu archive |
-| 19 | Shell aliases | Config | `clr` → `clear` |
+| 17 | Discord | Communication | Latest `.deb` from Discord |
+| 18 | Mailspring | Communication | Latest `.deb` from Mailspring |
+| 19 | Steam | Gaming | Valve's official `.deb` + Valve apt repo; enables 32-bit (i386) packages |
+| 20 | VLC | Media | Ubuntu archive |
+| 21 | OpenRGB | RGB Lighting | Latest AppImage from Codeberg, plus udev rules and the `i2c-dev` module |
+| 22 | SignalRGB | RGB Lighting | Linux **beta**; SignalRGB's official installer + apt repo (x86_64 only) |
+| 23 | Shell aliases | Config | `clr` → `clear` |
 
 ### Laravel
 
@@ -70,6 +74,12 @@ They don't conflict as packages, but they run **two separate Docker daemons**.
 Images, containers and volumes are not shared, and the `docker` command talks
 to one at a time (`docker context use default` or `docker context use desktop-linux`).
 If you pick both, power-up asks whether you want Engine only, Desktop only, or both.
+
+### OpenRGB vs SignalRGB
+
+Both control the same RGB hardware, so only one should run at a time. If you
+pick both, power-up asks which one you want: OpenRGB (open source, stable),
+SignalRGB (Linux beta), or both (never run them at the same time).
 
 ## Already installed?
 
@@ -96,8 +106,10 @@ scripts/terminal/           ghostty, zsh
 scripts/dev/                nodejs, claude-code, rust, go, laravel, docker-*, postman
 scripts/database/           dbeaver
 scripts/editors/            vscode, sublime-text
-scripts/communication/      slack, mailspring
+scripts/communication/      slack, discord, mailspring
+scripts/gaming/             steam
 scripts/media/              vlc
+scripts/rgb/                openrgb, signalrgb
 scripts/config/             aliases
 ```
 
