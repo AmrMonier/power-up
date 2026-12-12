@@ -100,22 +100,17 @@ has_fn() { declare -F "$1" > /dev/null; }
 #   can-update   exit 0 if update works
 
 # Ask what to do with software that is already installed.
-# Prompts go to stderr; prints update | reinstall | skip on stdout.
+# Prints update | reinstall | skip (the menu itself draws on the terminal).
 ask_existing_action() {
-    local name=$1 version=$2 can_update=$3 answer
-    echo -e "\n${yellow}${name}${clear} is already installed${version:+ (${version})}." >&2
+    local name=$1 version=$2 can_update=$3 choice
+    local title="${name} is already installed${version:+ (${version})}. What should happen?"
     if [ "$can_update" = yes ]; then
-        read -r -p "  [u]pdate, [r]emove & reinstall, or [s]kip? [U/r/s] " answer
-        answer=${answer:-u}
+        choice=$(choose_one "$title" 0 "Update to the latest version" "Remove & reinstall" "Skip — leave it as it is") || choice=2
+        case "$choice" in 0) echo update ;; 1) echo reinstall ;; *) echo skip ;; esac
     else
-        read -r -p "  [r]emove & reinstall, or [s]kip? [r/S] " answer
-        answer=${answer:-s}
+        choice=$(choose_one "$title" 1 "Remove & reinstall" "Skip — leave it as it is") || choice=1
+        case "$choice" in 0) echo reinstall ;; *) echo skip ;; esac
     fi
-    case "$answer" in
-        [Uu]*) if [ "$can_update" = yes ]; then echo update; else echo skip; fi ;;
-        [Rr]*) echo reinstall ;;
-        *)     echo skip ;;
-    esac
 }
 
 run_installer() {
@@ -157,3 +152,6 @@ ensure_installed() {
         bash "$script" install
     fi
 }
+
+# Interactive arrow-key menus (choose_one / choose_many / menu_run).
+source "$(dirname "${BASH_SOURCE[0]}")/menu.sh"

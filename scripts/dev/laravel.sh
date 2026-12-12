@@ -27,22 +27,16 @@ is_installed()    { laravel_bin > /dev/null 2>&1; }
 current_version() { "$(laravel_bin)" --version 2>/dev/null | head -1; }
 
 ask_flavors() {
-    {
-        echo
-        echo "Which Laravel do you want? (space-separated numbers)"
-        echo "  1) Laravel PHP          PHP, Composer, Node.js"
-        echo "  2) Laravel Rust (beta)  Rust ≥ $RUST_MIN, Node.js"
-        echo "  3) Laravel Go (beta)    Go ≥ $GO_MIN, Node.js"
-    } >&2
-    local answer choice flavors=""
-    read -r -p "Choose [1]: " answer
-    answer=${answer:-1}
-    for choice in ${answer//,/ }; do
+    local picked choice flavors=""
+    picked=$(choose_many "Which Laravel do you want? (space to tick, enter to confirm)" 1 "1 0 0" \
+        "Laravel PHP          PHP, Composer, Node.js" \
+        "Laravel Rust (beta)  Rust ≥ $RUST_MIN, Node.js" \
+        "Laravel Go (beta)    Go ≥ $GO_MIN, Node.js") || picked=""
+    for choice in $picked; do
         case "$choice" in
-            1) flavors+=" php" ;;
-            2) flavors+=" rust" ;;
-            3) flavors+=" go" ;;
-            *) warn "Ignoring unknown choice: $choice" >&2 ;;
+            0) flavors+=" php" ;;
+            1) flavors+=" rust" ;;
+            2) flavors+=" go" ;;
         esac
     done
     echo "$flavors"

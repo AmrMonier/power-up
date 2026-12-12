@@ -85,7 +85,8 @@ parse_selection() {
     return 0
 }
 
-choose_software() {
+# Typed fallback, used when there is no interactive terminal.
+choose_software_typed() {
     local input answer i
     while true; do
         render_list
@@ -103,6 +104,60 @@ choose_software() {
             *) continue ;;
         esac
     done
+}
+
+# Remember which items are installed so the menu can mark them and
+# check_existing doesn't have to look again.
+declare -A INSTALLED=()
+detect_installed() {
+    local i
+    info "Checking what is already installed"
+    for i in "${!SOFTWARE[@]}"; do
+        if bash "$ROOT_DIR/scripts/$(field "${SOFTWARE[$i]}" 2)" status > /dev/null 2>&1; then
+            INSTALLED[$i]=1
+        else
+            INSTALLED[$i]=0
+        fi
+    done
+}
+
+# Arrow-key checklist: ↑/↓ move, space ticks, enter confirms.
+choose_software_interactive() {
+    local i picked choice
+    detect_installed
+    SELECTED=()
+    while true; do
+        MENU_TITLE="Power-up: pick the software to install  (essential packages are always installed)"
+        MENU_MODE=multi MENU_CURSOR=0 MENU_MIN=1
+        MENU_LABELS=() MENU_DESCS=() MENU_GROUPS=() MENU_TAGS=() MENU_CHECKED=()
+        for i in "${!SOFTWARE[@]}"; do
+            MENU_GROUPS+=("$(field "${SOFTWARE[$i]}" 0)")
+            MENU_LABELS+=("$(field "${SOFTWARE[$i]}" 1)")
+            MENU_DESCS+=("$(field "${SOFTWARE[$i]}" 3)")
+            if ((INSTALLED[$i])); then MENU_TAGS+=("installed"); else MENU_TAGS+=(""); fi
+            if is_selected "$i"; then MENU_CHECKED+=(1); else MENU_CHECKED+=(0); fi
+        done
+        picked=$(menu_run) || { echo "Bye."; exit 0; }
+        read -r -a SELECTED <<< "$picked"
+
+        echo -e "\n${bold}You selected:${clear}"
+        for i in "${SELECTED[@]}"; do echo "  • $(field "${SOFTWARE[$i]}" 1)"; done
+        choice=$(choose_one "Install these ${#SELECTED[@]} item(s)?" 0 \
+            "Yes, continue" "No, go back and change the selection" "Quit") || { echo "Bye."; exit 0; }
+        case "$choice" in
+            0) return 0 ;;
+            1) continue ;;
+            *) echo "Bye."; exit 0 ;;
+        esac
+    done
+}
+
+choose_software() {
+    if menu_is_interactive; then
+        choose_software_interactive
+    else
+        choose_software_typed
+    fi
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -138,19 +193,14 @@ drop_selected() {
 # When two alternatives are both selected, explain and ask which to keep.
 # Usage: pick_between "Name A" "Name B" "explanation…" "label A" "label B" "label both"
 pick_between() {
-    local a b answer
+    local a b choice
     a=$(index_of "$1") b=$(index_of "$2")
     is_selected "$a" && is_selected "$b" || return 0
 
-    echo -e "\n${yellow}You picked both $1 and $2.${clear}"
-    echo -e "$3"
-    echo "  1) $4"
-    echo "  2) $5"
-    echo "  3) $6"
-    read -r -p "Choose [1]: " answer
-    case "${answer:-1}" in
-        2) drop_selected "$a" ;;
-        3) ;;
+    choice=$(choose_one "You picked both $1 and $2."$'\n'"$3"$'\n' 0 "$4" "$5" "$6") || choice=0
+    case "$choice" in
+        1) drop_selected "$a" ;;
+        2) ;;
         *) drop_selected "$b" ;;
     esac
 }
@@ -181,11 +231,10 @@ more effects. Check your devices on each one's supported-devices list." \
 check_existing() {
     local i script name version can_update
     declare -gA ACTIONS=()
-    info "Checking what is already installed"
     for i in "${SELECTED[@]}"; do
         script="$ROOT_DIR/scripts/$(field "${SOFTWARE[$i]}" 2)"
         name=$(field "${SOFTWARE[$i]}" 1)
-        if bash "$script" status > /dev/null 2>&1; then
+        if [ "${INSTALLED[$i]:-}" = 1 ] || { [ -z "${INSTALLED[$i]:-}" ] && bash "$script" status > /dev/null 2>&1; }; then
             version=$(bash "$script" version 2>/dev/null || true)
             can_update=""
             bash "$script" can-update && can_update=yes
