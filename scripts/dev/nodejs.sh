@@ -47,36 +47,30 @@ install_nvm() {
 }
 
 ask_node_channel() {
-    echo >&2
-    echo "Which Node.js version?" >&2
-    echo "  1) Latest LTS      (recommended)" >&2
-    echo "  2) Latest Current  (newest features)" >&2
-    read -r -p "Choose [1]: " choice
-    if [ "$choice" = 2 ]; then echo node; else echo --lts; fi
+    local choice
+    choice=$(choose_one "Which Node.js version?" 0 \
+        "Latest LTS      (recommended)" \
+        "Latest Current  (newest features)") || choice=0
+    if [ "$choice" = 1 ]; then echo node; else echo --lts; fi
 }
 
 install_package_managers() {
-    echo
-    echo "npm comes with Node. Pick any extra package managers"
-    echo "(space-separated numbers, Enter for none):"
-    echo "  1) Yarn"
-    echo "  2) pnpm"
-    echo "  3) Bun"
-    read -r -p "Package managers: " pm_choice
-    for choice in ${pm_choice//,/ }; do
+    local picked choice
+    picked=$(choose_many "npm comes with Node. Pick any extra package managers (space to tick, enter to confirm):" 0 "0 0 0" \
+        "Yarn" "pnpm" "Bun") || picked=""
+    for choice in $picked; do
         case "$choice" in
-            1)
+            0)
                 npm install --global yarn@latest || fail "Failed to install Yarn"
                 ok "Yarn $(yarn -v) installed" ;;
-            2)
+            1)
                 npm install --global pnpm@latest || fail "Failed to install pnpm"
                 ok "pnpm $(pnpm -v) installed" ;;
-            3)
+            2)
                 curl -fsSL https://bun.sh/install | bash || fail "Failed to install Bun"
                 append_to_rc 'export BUN_INSTALL="$HOME/.bun"'
                 append_to_rc 'export PATH="$BUN_INSTALL/bin:$PATH"'
                 ok "Bun $("$HOME/.bun/bin/bun" --version) installed" ;;
-            *) warn "Ignoring unknown choice: $choice" ;;
         esac
     done
 }

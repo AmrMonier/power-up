@@ -22,7 +22,23 @@ when it needs it.
 | `./power-up.sh --list` | Only print the available software |
 | `./power-up.sh --all` | Install everything without asking |
 
-In the menu, type numbers and ranges such as `1 3 5-8`, `a` for all, or `q` to quit.
+The menu is an arrow-key checklist. Apps you already have are marked `(installed)`.
+
+| Key | Action |
+|---|---|
+| ↑ / ↓ (or `j` / `k`) | Move |
+| ← / → (or `h` / `l`) | Jump to the previous / next section |
+| Space | Tick or untick an item |
+| `a` / `n` | Select all / none |
+| Enter | Confirm |
+| `q` or Esc | Quit |
+
+Every other question power-up asks uses the same kind of menu, for example
+Node.js version, package managers, Laravel flavours, Docker or RGB choice, and
+update / reinstall / skip.
+
+Without an interactive terminal (for example when input is piped), power-up
+falls back to typing numbers instead, such as `1 3 5-8`, or `a` for all.
 
 ## Available software
 
@@ -102,6 +118,7 @@ script on its own, for example `bash scripts/dev/rust.sh`. It asks the same
 ```
 power-up.sh                 menu + runner (the software list lives here)
 scripts/lib/common.sh       shared helpers (colours, apt, .deb install, rc files)
+scripts/lib/menu.sh         arrow-key menus (choose_one / choose_many), no dependencies
 scripts/core/               essential packages
 scripts/browsers/           chrome, brave
 scripts/terminal/           ghostty, zsh
