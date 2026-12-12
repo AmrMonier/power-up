@@ -47,14 +47,15 @@ lsb-release, software-properties-common, apt-transport-https, jq and unzip.
 | 14 | VS Code | Editors | Latest `.deb` + Microsoft apt repo |
 | 15 | VSCodium | Editors | Official VSCodium apt repo (open-source VS Code, no Microsoft telemetry) |
 | 16 | Sublime Text | Editors | Sublime HQ apt repo |
-| 17 | Slack | Communication | Latest `.deb` from Slack |
-| 18 | Discord | Communication | Latest `.deb` from Discord |
-| 19 | Mailspring | Communication | Latest `.deb` from Mailspring |
-| 20 | Steam | Gaming | Valve's official `.deb` + Valve apt repo; enables 32-bit (i386) packages |
-| 21 | VLC | Media | Ubuntu archive |
-| 22 | OpenRGB | RGB Lighting | Latest AppImage from Codeberg, plus udev rules and the `i2c-dev` module |
-| 23 | SignalRGB | RGB Lighting | Linux **beta**; SignalRGB's official installer + apt repo (x86_64 only) |
-| 24 | Shell aliases | Config | `clr` → `clear` |
+| 17 | Obsidian | Productivity | Latest `.deb` from [obsidian-releases](https://github.com/obsidianmd/obsidian-releases/releases) |
+| 18 | Slack | Communication | Latest `.deb` from Slack |
+| 19 | Discord | Communication | Latest `.deb` from Discord |
+| 20 | Mailspring | Communication | Latest `.deb` from Mailspring |
+| 21 | Steam | Gaming | Valve's official `.deb` + Valve apt repo; enables 32-bit (i386) packages |
+| 22 | VLC | Media | Ubuntu archive |
+| 23 | OpenRGB | RGB Lighting | Latest AppImage from Codeberg, plus udev rules and the `i2c-dev` module |
+| 24 | SignalRGB | RGB Lighting | Linux **beta**; SignalRGB's official installer + apt repo (x86_64 only) |
+| 25 | Shell aliases | Config | `clr` → `clear` |
 
 ### Laravel
 
@@ -107,6 +108,7 @@ scripts/terminal/           ghostty, zsh
 scripts/dev/                nodejs, claude-code, rust, go, laravel, docker-*, postman
 scripts/database/           dbeaver
 scripts/editors/            vscode, vscodium, sublime-text
+scripts/productivity/       obsidian
 scripts/communication/      slack, discord, mailspring
 scripts/gaming/             steam
 scripts/media/              vlc

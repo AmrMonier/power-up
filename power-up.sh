@@ -30,6 +30,7 @@ SOFTWARE=(
     "Editors|VS Code|editors/vscode.sh|Latest stable .deb, updates via Microsoft's apt repo"
     "Editors|VSCodium|editors/vscodium.sh|Open-source VS Code build, official VSCodium apt repo"
     "Editors|Sublime Text|editors/sublime-text.sh|Official Sublime HQ apt repo (stable)"
+    "Productivity|Obsidian|productivity/obsidian.sh|Latest .deb from the official GitHub releases"
     "Communication|Slack|communication/slack.sh|Latest .deb from Slack"
     "Communication|Discord|communication/discord.sh|Latest .deb from Discord"
     "Communication|Mailspring|communication/mailspring.sh|Latest .deb from Mailspring"
